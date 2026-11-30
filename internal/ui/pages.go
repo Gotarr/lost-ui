@@ -478,7 +478,8 @@ func newLinkPage(u *ui) *linkPage {
 	link := widget.NewButtonWithIcon("Link to last used account", theme.LoginIcon(), p.run)
 	link.Importance = widget.HighImportance
 	help := widget.NewLabel("Pick up to three characters of one account, then log in to that account in EVE " +
-		"and log out again. Lost UI links them to the account that was used last.")
+		"and log out again. Lost UI links them to the account that was used last. Linked accounts can be " +
+		"edited below: remove single characters or add ones that are not linked yet.")
 	help.Wrapping = fyne.TextWrapWord
 	top := container.NewVBox(heading("Link accounts"), help, row, container.NewHBox(link),
 		widget.NewSeparator(), heading("Linked accounts"))
@@ -506,17 +507,61 @@ func (p *linkPage) refresh() {
 		p.links.Add(widget.NewLabel("No accounts linked yet"))
 	}
 	for _, l := range p.u.links {
-		l := l
-		remove := widget.NewButtonWithIcon("", theme.DeleteIcon(), func() {
-			if err := p.u.store.SetLink(l.AccID, nil); err != nil {
-				p.u.showError(err)
-				return
-			}
-			p.u.reload()
-		})
-		p.links.Add(container.NewBorder(nil, nil, nil, remove,
-			widget.NewLabel("Account "+l.AccID+":  "+p.u.charNames(l.CharIDs))))
+		p.links.Add(p.linkRow(l))
 	}
+}
+
+// linkRow shows one linked account: each character can be removed, and characters
+// that are not linked yet can be added until the account has three.
+func (p *linkPage) linkRow(l eve.Link) fyne.CanvasObject {
+	row := container.NewHBox(widget.NewLabelWithStyle("Account "+l.AccID, fyne.TextAlignLeading,
+		fyne.TextStyle{Bold: true}))
+	for _, id := range l.CharIDs {
+		id := id
+		rest := without(l.CharIDs, id)
+		remove := widget.NewButtonWithIcon("", theme.CancelIcon(), func() { p.save(l.AccID, rest) })
+		remove.Importance = widget.LowImportance
+		row.Add(container.NewHBox(widget.NewLabel(p.u.charNames([]string{id})), remove))
+	}
+	if len(l.CharIDs) < maxCharsPerAccount && len(p.chars) > 0 {
+		chars := p.chars
+		var names []string
+		for _, f := range chars {
+			names = append(names, p.u.name(f))
+		}
+		add := widget.NewSelect(names, nil)
+		add.PlaceHolder = "Add character"
+		add.OnChanged = func(string) {
+			if i := add.SelectedIndex(); i >= 0 {
+				p.save(l.AccID, append(append([]string{}, l.CharIDs...), chars[i].ID))
+			}
+		}
+		row.Add(add)
+	}
+	unlink := widget.NewButtonWithIcon("", theme.DeleteIcon(), func() { p.save(l.AccID, nil) })
+	return container.NewBorder(nil, nil, nil, unlink, row)
+}
+
+// save stores the characters of an account; no characters removes the link.
+func (p *linkPage) save(accID string, charIDs []string) {
+	if err := p.u.store.SetLink(accID, charIDs); err != nil {
+		p.u.showError(err)
+		return
+	}
+	p.u.reload()
+}
+
+// maxCharsPerAccount is the number of character slots of an EVE account.
+const maxCharsPerAccount = 3
+
+func without(ids []string, drop string) []string {
+	var out []string
+	for _, id := range ids {
+		if id != drop {
+			out = append(out, id)
+		}
+	}
+	return out
 }
 
 func (p *linkPage) run() {
@@ -532,13 +577,21 @@ func (p *linkPage) run() {
 		return
 	}
 	acc, err := p.u.profile.LatestAccount()
-	if err == nil {
-		err = p.u.store.SetLink(acc, ids)
-	}
 	if err != nil {
 		p.u.showError(err)
 		return
 	}
+	// Add to an existing link instead of replacing its characters.
+	for _, l := range p.u.links {
+		if l.AccID == acc {
+			ids = append(append([]string{}, l.CharIDs...), ids...)
+		}
+	}
+	if len(ids) > maxCharsPerAccount {
+		p.u.showError(fmt.Errorf("account %s would have %d characters; an account has only %d slots. "+
+			"Remove characters from it below first", acc, len(ids), maxCharsPerAccount))
+		return
+	}
+	p.save(acc, ids)
 	p.u.setStatus("Linked to account " + acc)
-	p.u.reload()
 }

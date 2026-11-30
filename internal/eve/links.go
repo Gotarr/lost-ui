@@ -36,13 +36,20 @@ func (s Store) SetLink(accID string, charIDs []string) error {
 	if err != nil {
 		return err
 	}
+	// Keep the position of an existing link so edited accounts do not jump in the list.
 	out := make([]Link, 0, len(links)+1)
+	found := false
 	for _, l := range links {
 		if l.AccID != accID {
 			out = append(out, l)
+			continue
+		}
+		found = true
+		if len(charIDs) > 0 {
+			out = append(out, Link{AccID: accID, CharIDs: charIDs})
 		}
 	}
-	if len(charIDs) > 0 {
+	if !found && len(charIDs) > 0 {
 		out = append(out, Link{AccID: accID, CharIDs: charIDs})
 	}
 	data, err := json.MarshalIndent(out, "", "  ")

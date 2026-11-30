@@ -174,4 +174,15 @@ func TestLinks(t *testing.T) {
 	if err != nil || !reflect.DeepEqual(l, []Link{{AccID: "20", CharIDs: []string{"3"}}}) {
 		t.Fatalf("Links = %v, %v", l, err)
 	}
+
+	// Editing a link keeps its position.
+	s.SetLink("30", []string{"4"})
+	if err := s.SetLink("20", []string{"3", "5"}); err != nil {
+		t.Fatal(err)
+	}
+	l, _ = s.Links()
+	want := []Link{{AccID: "20", CharIDs: []string{"3", "5"}}, {AccID: "30", CharIDs: []string{"4"}}}
+	if !reflect.DeepEqual(l, want) {
+		t.Fatalf("after edit Links = %v, want %v", l, want)
+	}
 }
