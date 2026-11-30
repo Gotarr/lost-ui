@@ -1,0 +1,21 @@
+# Weekly update PRs for the GitHub Actions in .github/workflows and the Go modules.
+# Each ecosystem's updates come grouped into one PR; CI (ci.yml) builds and tests it.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+    allow:
+      - dependency-type: all # also the indirect modules pulled in by Fyne
+    groups:
+      go-modules:
+        patterns: ["*"]

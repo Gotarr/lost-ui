@@ -17,6 +17,7 @@ Fyne needs CGO, so a C compiler must be on `PATH` (on Windows: WinLibs MinGW-GCC
 - `go vet ./...`
 - `.\scripts\release.ps1 [-Version x.y.z]` — Windows release build into `dist\` via `fyne package --release` (needs `go install fyne.io/tools/cmd/fyne@v1.7.5`). App name, ID, icon (`Icon.png`) and default version live in `FyneApp.toml`; `fyne package` bumps its `Build` number on every run. The UI shows the FyneApp.toml version only in release builds (`Metadata().Release`).
 - Releases: pushing a `v*` tag runs `.github/workflows/release.yml`, which builds Windows (exe) and macOS (arm64 `.app` zip) and attaches them to a GitHub release. Running it manually (`gh workflow run release.yml -R Gotarr/lost-ui`) only builds the packages (version from FyneApp.toml) and skips the release job — use that to test workflow changes. Keep the action versions current (they must run on the Node 24 Actions runtime).
+- CI: `.github/workflows/ci.yml` runs vet, tests and a build on Windows for pushes to master and all PRs. Dependabot (`.github/dependabot.yml`) opens weekly grouped PRs for GitHub Actions and Go modules (including indirect ones).
 
 To run against test data instead of the real EVE folder on Windows, set `LOCALAPPDATA` to a folder containing `CCP/EVE/<server>/settings_*/` with copies of `.dat` files. **Never test write operations against the real `%LOCALAPPDATA%\CCP\EVE`.**
 

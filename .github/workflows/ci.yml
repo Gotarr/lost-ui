@@ -1,0 +1,24 @@
+# Vet, test and build on every push to master and every pull request (including Dependabot's).
+# Windows only: it is the main platform and macOS runners are scarce. Release builds of both
+# platforms run in release.yml.
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go vet ./...
+      - run: go test ./...
+      - run: go build -o lostui.exe .
