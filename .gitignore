@@ -1,6 +1,9 @@
 # Go build output
 /lostui.exe
 /lostui
+/dist/
+/Lost UI.exe
+/Lost UI.app/
 
 # IDEs and editors
 /.idea

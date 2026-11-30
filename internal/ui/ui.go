@@ -51,6 +51,9 @@ type ui struct {
 func Run(version string) {
 	a := app.NewWithID("io.github.gotarr.lostui")
 	a.Settings().SetTheme(darkTheme{theme.DefaultTheme()})
+	if md := a.Metadata(); version == "dev" && md.Release {
+		version = "v" + md.Version // from FyneApp.toml via "fyne package --release"
+	}
 	u := &ui{
 		win:       a.NewWindow("Lost UI"),
 		esi:       esi.New(),

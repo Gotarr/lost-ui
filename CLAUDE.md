@@ -12,9 +12,11 @@ It is written in **Go + Fyne** (look modeled on EVE Buddy: dark theme, sidebar n
 
 Fyne needs CGO, so a C compiler must be on `PATH` (on Windows: WinLibs MinGW-GCC, installed via winget `BrechtSanders.WinLibs.POSIX.UCRT`).
 
-- `go build -o lostui.exe .` — build (add `-ldflags "-H=windowsgui -X main.version=1.0.0"` for a release build without a console window)
+- `go build -o lostui.exe .` — dev build (shows version "dev")
 - `go test ./...` — tests; single test: `go test ./internal/eve -run TestCopyBackupRestore`
 - `go vet ./...`
+- `.\scripts\release.ps1 [-Version x.y.z]` — Windows release build into `dist\` via `fyne package --release` (needs `go install fyne.io/tools/cmd/fyne@v1.7.5`). App name, ID, icon (`Icon.png`) and default version live in `FyneApp.toml`; `fyne package` bumps its `Build` number on every run. The UI shows the FyneApp.toml version only in release builds (`Metadata().Release`).
+- Releases: pushing a `v*` tag runs `.github/workflows/release.yml`, which builds Windows (exe) and macOS (arm64 `.app` zip) and attaches them to a GitHub release.
 
 To run against test data instead of the real EVE folder on Windows, set `LOCALAPPDATA` to a folder containing `CCP/EVE/<server>/settings_*/` with copies of `.dat` files. **Never test write operations against the real `%LOCALAPPDATA%\CCP\EVE`.**
 

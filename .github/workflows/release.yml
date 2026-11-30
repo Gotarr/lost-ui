@@ -1,0 +1,58 @@
+# Push a tag like v1.2.3 to build Windows and macOS packages and attach them to a GitHub release.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            target: windows
+          - os: macos-latest
+            target: darwin
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go vet ./...
+      - run: go test ./...
+      - run: go install fyne.io/tools/cmd/fyne@v1.7.5
+      - name: Package
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          fyne package --os ${{ matrix.target }} --release --app-version "$version"
+          mkdir dist
+          if [ "${{ matrix.target }}" = windows ]; then
+            mv "Lost UI.exe" "dist/LostUI-$version-windows-amd64.exe"
+          else
+            ditto -c -k --keepParent "Lost UI.app" "dist/LostUI-$version-macos-arm64.zip"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: dist/*
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
