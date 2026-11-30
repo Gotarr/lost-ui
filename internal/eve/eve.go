@@ -190,14 +190,26 @@ func (p Profile) copyAll(prefix string, jobs []copyJob) error {
 	return nil
 }
 
-// backup zips the named files into backups/<prefix>_<UTC time>.zip.
+// backup zips the named files into backups/<prefix>_<UTC time>.zip. The prefix must be
+// four lowercase letters (char, user, alls, impt, save) to match backupRe.
 func (p Profile) backup(prefix string, names []string) error {
 	dir := filepath.Join(p.Dir(), backupDir)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	name := fmt.Sprintf("%s_%s.zip", prefix, time.Now().UTC().Format(backupTime))
-	out, err := os.Create(filepath.Join(dir, name))
+	// Names only have second resolution; never overwrite an earlier backup.
+	var path string
+	for t := time.Now().UTC(); ; t = t.Add(time.Second) {
+		path = filepath.Join(dir, fmt.Sprintf("%s_%s.zip", prefix, t.Format(backupTime)))
+		_, err := os.Stat(path)
+		if errors.Is(err, os.ErrNotExist) {
+			break
+		}
+		if err != nil {
+			return err
+		}
+	}
+	out, err := os.Create(path)
 	if err != nil {
 		return err
 	}
@@ -352,7 +364,15 @@ func (p Profile) ImportCandidates() ([]File, error) {
 }
 
 // Import copies files from other profiles of the same server into this profile.
+// Files that would be overwritten are backed up first.
 func (p Profile) Import(files []File) error {
+	var names []string
+	for _, f := range files {
+		names = append(names, fileName(f.Kind, f.ID))
+	}
+	if err := p.backupExisting("impt", names); err != nil {
+		return fmt.Errorf("backup: %w", err)
+	}
 	for _, f := range files {
 		src := filepath.Join(p.Store.Base, p.Server, f.Profile, fileName(f.Kind, f.ID))
 		if err := copyFile(src, filepath.Join(p.Dir(), fileName(f.Kind, f.ID))); err != nil {

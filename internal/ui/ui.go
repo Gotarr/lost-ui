@@ -84,6 +84,7 @@ func (u *ui) layout(version string) fyne.CanvasObject {
 		newCopyPage(u, eve.Char),
 		newCopyPage(u, eve.User),
 		newBackupPage(u),
+		newSavePage(u),
 		newImportPage(u),
 		newLinkPage(u),
 	}
@@ -94,7 +95,8 @@ func (u *ui) layout(version string) fyne.CanvasObject {
 		{"Characters", theme.AccountIcon()},
 		{"Accounts", theme.ComputerIcon()},
 		{"Backups", theme.HistoryIcon()},
-		{"Import", theme.DownloadIcon()},
+		{"Save", theme.DocumentSaveIcon()},
+		{"Load", theme.DownloadIcon()},
 		{"Link accounts", theme.LoginIcon()},
 	}
 	stack := container.NewStack()

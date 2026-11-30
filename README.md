@@ -6,9 +6,9 @@ Lost UI copies EVE Online client settings — window positions, overview, drone 
 
 - **Copy** character or account settings from one source to any number of targets.
 - **Copy both at once**: when characters are linked to their account, copying a character also copies the account settings to the targets' accounts.
-- **Automatic backups**: every copy first zips the files it is about to overwrite into the profile's `backups` folder.
+- **Automatic backups**: every copy and load first zips the files it is about to overwrite into the profile's `backups` folder.
 - **Restore** any backup with one click (after a confirmation).
-- **Import** settings files from your other EVE settings profiles.
+- **Save** settings into extra folders (for example `settings_PvP`) to keep different setups, and **load** them back later. EVE itself always uses `settings_Default`, so loading copies the files back there, after a backup.
 - **Link** up to three characters to their account: pick them in Lost UI, log in to that account in EVE and log out again, then click *Link to last used account*.
 - Character names and portraits come from the public EVE ESI API.
 
@@ -21,7 +21,7 @@ Get the latest build from the [releases page](https://github.com/Gotarr/lost-ui/
 - **Windows**: `LostUI-<version>-windows-amd64.exe` — a single file, no install needed.
 - **macOS** (Apple Silicon): `LostUI-<version>-macos-arm64.zip`. The app is not signed, so open it the first time with right-click → *Open*.
 
-Close the EVE client before copying or restoring settings, otherwise EVE may overwrite them when it exits.
+Close the EVE client before copying, loading or restoring settings, otherwise EVE may overwrite them when it exits.
 
 ## Building from source
 

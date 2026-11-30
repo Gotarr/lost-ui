@@ -248,7 +248,7 @@ func newBackupPage(u *ui) *backupPage {
 	p.restore.Disable()
 
 	top := container.NewVBox(heading("Backups"),
-		widget.NewLabel("A backup is created before every copy. Restoring writes the files back and removes the backup."),
+		widget.NewLabel("A backup is created before every copy and load. Restoring writes the files back and removes the backup."),
 		widget.NewSeparator())
 	right := container.NewBorder(nil, container.NewHBox(p.restore), nil, nil, p.files)
 	split := container.NewHSplit(p.list, right)
@@ -263,6 +263,10 @@ func backupKind(name string) string {
 		return "characters"
 	case "user":
 		return "accounts"
+	case "impt":
+		return "before load"
+	case "save":
+		return "before save"
 	}
 	return "characters + accounts"
 }
@@ -347,12 +351,13 @@ type importGroup struct {
 
 func newImportPage(u *ui) *importPage {
 	p := &importPage{u: u, body: container.NewStack()}
-	sel := widget.NewButton("Import selected", func() { p.run(false) })
+	sel := widget.NewButton("Load selected", func() { p.run(false) })
 	sel.Importance = widget.HighImportance
-	all := widget.NewButton("Import all", func() { p.run(true) })
-	top := container.NewVBox(heading("Import"),
-		widget.NewLabel("Copy settings files from other profiles of this server into the current profile."),
-		widget.NewSeparator())
+	all := widget.NewButton("Load all", func() { p.run(true) })
+	help := widget.NewLabel("Copy settings files from other folders of this server (for example ones you " +
+		"saved on the Save page) into the current profile. Overwritten files are backed up first.")
+	help.Wrapping = fyne.TextWrapWord
+	top := container.NewVBox(heading("Load settings"), help, widget.NewSeparator())
 	p.root = container.NewBorder(top, container.NewHBox(sel, all), nil, nil, p.body)
 	return p
 }
@@ -437,12 +442,19 @@ func (p *importPage) run(all bool) {
 	if len(files) == 0 {
 		return
 	}
-	if err := p.u.profile.Import(files); err != nil {
-		p.u.showError(err)
-		return
-	}
-	p.u.setStatus(fmt.Sprintf("Imported %d files", len(files)))
-	p.u.reload()
+	msg := fmt.Sprintf("Copy %d files into %s?\n\nClose EVE first: the client writes its settings "+
+		"back when it exits and would undo this.", len(files), p.u.profile.Name)
+	dialog.ShowConfirm("Load settings", msg, func(ok bool) {
+		if !ok {
+			return
+		}
+		if err := p.u.profile.Import(files); err != nil {
+			p.u.showError(err)
+			return
+		}
+		p.u.setStatus(fmt.Sprintf("Loaded %d files, backup created", len(files)))
+		p.u.reload()
+	}, p.u.win)
 }
 
 // linkPage ties up to three characters to the account they belong to.
